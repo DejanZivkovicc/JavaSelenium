@@ -1,0 +1,202 @@
+package tests._demoqa;
+
+import java.lang.invoke.MethodHandles;
+import java.text.DateFormatSymbols;
+import java.util.concurrent.ThreadLocalRandom;
+
+import org.openqa.selenium.WebDriver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+import pages._demoqa.PracticeFormPage;
+import tests.BaseTest;
+import utils.DateTimeUtils;
+import utils.Time;
+import webdriver.DriverWrapper;
+
+public class PracticeFormTests extends BaseTest {
+  private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+  private WebDriver driver;
+
+  @BeforeMethod(alwaysRun = true)
+  public void setUp(){
+    log.debug("[TEST] Navigate to page 'https://demoqa.com/'");
+    driver = new DriverWrapper().getDriver();
+    driver.manage().window().maximize();
+    driver.get("https://demoqa.com");
+  }
+
+  @AfterMethod(alwaysRun = true)
+  public void tearDown(){
+    driver.quit();
+  }
+
+  public enum Gender{
+    MALE,
+    FEMALE,
+    OTHER
+  }
+
+  String convertMonth(int monthNumber){
+    return new DateFormatSymbols().getMonths()[monthNumber-1];
+  }
+
+  @Test
+  public void testPracticeForm(){
+    String firstNameInput = "Ime";
+    String lastNameInput = "Prezime";
+    String emailInput = "nadimak@primer.com";
+    String genderInput = "";
+    String mobileNumberInput = "0601234567";
+    String dateInput = "20/05/1960";
+    String[] subjectsInput = {"Computer Science", "Maths", "History", "English"};
+    String filePath = "C:\\Users\\dezivkovic\\OneDrive - ENDAVA\\Desktop\\AdobeSign\\nature.jpg";
+    String currentAddressInput = "Trenutna adresa BB";
+
+    PracticeFormPage sendPracticeFormPage = new PracticeFormPage(driver);
+
+    log.debug("Move to the given element");
+    sendPracticeFormPage.moveToElement(sendPracticeFormPage.getFormsPageLink());
+
+    log.debug("[TEST] Click on 'Forms' section and verify you are navigated to the Forms page");
+    sendPracticeFormPage.clickFormsSection();
+    Assert.assertEquals(driver.getCurrentUrl(), "https://demoqa.com/forms");
+
+    log.debug("Click on Forms tab and verify Practice Form appeared");
+    if(!sendPracticeFormPage.isPracticeFormVisible()) {
+      sendPracticeFormPage.clickFormsTab();
+    }
+
+    log.debug("[TEST] Click on 'Practice Form' tab and verify you are navigated to practice form page");
+    sendPracticeFormPage.clickPracticeForm();
+    Assert.assertEquals(driver.getCurrentUrl(), "https://demoqa.com/automation-practice-form");
+
+    log.debug("Additional visual verification");
+    Assert.assertTrue(sendPracticeFormPage.isHeaderVisible());
+
+    log.debug("Move to the given element");
+    sendPracticeFormPage.moveToElement(sendPracticeFormPage.getGenderRadioButtonMale());
+    DateTimeUtils.sleepMilliSecondsAsLastResortBecauseNothingElseWorks(Time.SHORT);
+
+    log.debug("Sending keys for first name, last name and email");
+    sendPracticeFormPage.enterFirstName(firstNameInput);
+    sendPracticeFormPage.enterLastName(lastNameInput);
+    sendPracticeFormPage.enterEmail(emailInput);
+
+    /* Choosing a random gender in radio button form */
+    Gender[] genders = Gender.values();
+    Gender randomGeneratedGender = genders[ThreadLocalRandom.current().nextInt(genders.length)];
+
+    log.debug("Clicking on one gender radio button");
+    // Clicking on random generated gender
+    switch(randomGeneratedGender){
+      case MALE:
+        sendPracticeFormPage.clickGenderRadioButton(sendPracticeFormPage.getGenderRadioButtonMale());
+        genderInput = "Male";
+        break;
+      case FEMALE:
+        sendPracticeFormPage.clickGenderRadioButton(sendPracticeFormPage.getGenderRadioButtonFemale());
+        genderInput = "Female";
+        break;
+      case OTHER:
+        sendPracticeFormPage.clickGenderRadioButton(sendPracticeFormPage.getGenderRadioButtonOther());
+        genderInput = "Other";
+        break;
+      default:
+        System.err.println("Error occurred - wrong value for gender caught");
+        System.exit(1);
+    }
+
+    log.debug("Sending phone number keys");
+    sendPracticeFormPage.enterUserNumber(mobileNumberInput);
+
+    log.debug("Move to the given element");
+    sendPracticeFormPage.moveToElement(sendPracticeFormPage.getHobbiesSports());
+
+    log.debug("Setting a certain date on the calendar from the String parameter");
+    sendPracticeFormPage.enterCertainDateOnCalendar(dateInput);
+
+/*
+    log.debug("Setting a certain date on the calendar");
+    sendPracticeFormPage.enterCertainDateOnCalendar();
+*/
+
+/*  log.debug("Setting a random date on the calendar");
+    sendPracticeFormPage.enterRandomDateOnCalendar();
+*/
+    log.debug("Sending subjects from the initialized array");
+    sendPracticeFormPage.enterSubjects(subjectsInput);
+
+    log.debug("Clicking on all hobbies checkboxes");
+    sendPracticeFormPage.clickOnAllCheckbox();
+
+    log.debug("CLicking on Choose file button");
+    sendPracticeFormPage.clickOnUploadFile(filePath);
+
+    log.debug("Sending current address");
+    sendPracticeFormPage.enterCurrentAddress(currentAddressInput);
+
+    log.debug("Clicking on the state");
+    sendPracticeFormPage.clickOnStateAndCity();
+
+    log.debug("Click on the submit button");
+    sendPracticeFormPage.clickOnSubmitButton();
+
+    log.debug("Verify is sent name equal to the displayed one");
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedName(), firstNameInput + " " + lastNameInput);
+
+    log.debug("Verify is sent email equal to the displayed one");
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedEmail(), emailInput);
+
+    log.debug("Verify is sent gender equal to the displayed one");
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedGender(), genderInput);
+
+    log.debug("Verify is sent mobile equal to the displayed one");
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedMobile(), mobileNumberInput);
+
+    log.debug("Verify is sent date of birth equal to the displayed one");
+    String[] dates = dateInput.split("/");
+    int monthNumber = Integer.parseInt(dates[1]);
+    String monthName = convertMonth(monthNumber);
+    String date = dates[0] + " " + monthName + "," + dates[2];
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedDate(), date);
+
+    log.debug("Verify is sent subjects equal to the displayed one");
+    String subjects = ""; int i = 0;
+    for(String subject : subjectsInput){
+      i++;
+      subjects = subjects.concat(subject);
+
+      if(i < subjectsInput.length)
+        subjects = subjects.concat(", ");
+    }
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedSubjects(), subjects);
+
+    log.debug("Verify is sent hobbies equal to the displayed one");
+    String hobbies = "";
+    if(sendPracticeFormPage.isHobbiesSportsSelected())
+      hobbies = hobbies.concat("Sports, ");
+    if(sendPracticeFormPage.isHobbiesReadingSelected())
+      hobbies = hobbies.concat("Reading, ");
+    if(sendPracticeFormPage.isHobbiesMusicSelected())
+      hobbies = hobbies.concat("Music");
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedHobbies(), hobbies);
+
+    log.debug("Verify is sent picture equal to the displayed one");
+    String[] path = filePath.split("\\\\");
+    String fileName = path[path.length-1];
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedPicture(), fileName);
+
+    log.debug("Verify is sent address equal to the displayed one");
+    Assert.assertEquals(sendPracticeFormPage.getSubmittedAddress(), currentAddressInput);
+
+    // log.debug("Move to the given element");
+    // sendPracticeFormPage.moveToElement(sendPracticeFormPage.getCloseButton());
+
+    // sendPracticeFormPage.closeSubmittedForm();
+
+  }
+}
